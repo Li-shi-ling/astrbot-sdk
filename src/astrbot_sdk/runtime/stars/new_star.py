@@ -75,6 +75,7 @@ class NewStar(VirtualStar):
             JSONRPCErrorResponse,
         ):
             # Delegate to RPCRequestHelper
+            logger.debug(message)
             self._rpc_helper.resolve_pending_request(message)
 
         elif isinstance(message, JSONRPCRequest):

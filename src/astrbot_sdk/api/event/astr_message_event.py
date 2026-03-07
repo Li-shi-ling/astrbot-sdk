@@ -98,7 +98,7 @@ class AstrMessageEvent:
     _plugins_name: list[str] = field(default_factory=list)
     """处理该事件的插件名称列表"""
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self.session = MessageSession(
             platform_name=self.platform_meta.id,
             message_type=self.message_obj.type,
@@ -114,7 +114,7 @@ class AstrMessageEvent:
         """
         return self.platform_meta.name
 
-    def get_platform_id(self):
+    def get_platform_id(self) -> str:
         """
         获取这个事件所属的平台的 ID。
         NOTE: 用户可能会同时运行多个相同类型的平台适配器，但能确定的是 ID 是唯一的。
@@ -153,7 +153,7 @@ class AstrMessageEvent:
         """获取消息发送者的名称。(可能会返回空字符串)"""
         return self.message_obj.sender.nickname
 
-    def set_extra(self, key, value):
+    def set_extra(self, key, value) -> None:
         """设置额外的信息。"""
         self._extras[key] = value
 
@@ -163,7 +163,7 @@ class AstrMessageEvent:
             return self._extras
         return self._extras.get(key, default)
 
-    def clear_extra(self):
+    def clear_extra(self) -> None:
         """清除额外的信息。"""
         self._extras.clear()
 
@@ -193,7 +193,7 @@ class AstrMessageEvent:
     #     )
     #     self._has_send_oper = True
 
-    def set_result(self, result: MessageEventResult | str):
+    def set_result(self, result: MessageEventResult | str) -> None:
         """设置消息事件的结果。
 
         Note:
@@ -222,14 +222,14 @@ class AstrMessageEvent:
             result.chain = []
         self._result = result
 
-    def stop_event(self):
+    def stop_event(self) -> None:
         """终止事件传播。"""
         if self._result is None:
             self.set_result(MessageEventResult().stop_event())
         else:
             self._result.stop_event()
 
-    def continue_event(self):
+    def continue_event(self) -> None:
         """继续事件传播。"""
         if self._result is None:
             self.set_result(MessageEventResult().continue_event())
@@ -242,7 +242,7 @@ class AstrMessageEvent:
             return False  # 默认是继续传播
         return self._result.is_stopped()
 
-    def should_call_llm(self, call_llm: bool):
+    def should_call_llm(self, call_llm: bool) -> None:
         """是否在此消息事件中禁止默认的 LLM 请求。
 
         只会阻止 AstrBot 默认的 LLM 请求链路，不会阻止插件中的 LLM 请求。
@@ -253,7 +253,7 @@ class AstrMessageEvent:
         """获取消息事件的结果。"""
         return self._result
 
-    def clear_result(self):
+    def clear_result(self) -> None:
         """清除消息事件的结果。"""
         self._result = None
 
@@ -343,7 +343,7 @@ class AstrMessageEvent:
     #         conversation=conversation,
     #     )
 
-    async def send(self, message: MessageChain):
+    async def send(self, message: MessageChain) -> None:
         """发送消息到消息平台。
 
         Args:
@@ -352,7 +352,7 @@ class AstrMessageEvent:
         """
         ...
 
-    async def react(self, emoji: str):
+    async def react(self, emoji: str) -> None:
         """对消息添加表情回应。
 
         默认实现为发送一条包含该表情的消息。

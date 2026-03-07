@@ -5,7 +5,7 @@ from ..star_runner import StarRunner
 
 
 class Context(BaseContext):
-    def __init__(self, conversation_manager: ConversationManager):
+    def __init__(self, conversation_manager: ConversationManager) -> None:
         super().__init__()
         self.conversation_manager = conversation_manager
         # Auto-register the conversation manager

@@ -24,18 +24,19 @@ class StarManager:
             root_dir = Path.cwd()
         else:
             root_dir = Path(root_dir).resolve()
-        
-        path = root_dir / "plugin.yaml"
+
+        path = root_dir / "test_plugin/plugin.yaml"
+        logger.info(f"Loading plugin from: {path}")
         if not path.exists():
-            logger.warning("No plugin.yaml found in the current directory.")
+            logger.warning(f"No plugin.yaml found at {path}")
             return []
-        
+
         # Add the plugin directory to sys.path so we can import its modules
-        root_dir_str = str(root_dir)
-        if root_dir_str not in sys.path:
-            sys.path.insert(0, root_dir_str)
-            logger.debug(f"Added {root_dir_str} to sys.path")
-        
+        plugin_dir_str = str(path.parent.resolve())
+        if plugin_dir_str not in sys.path:
+            sys.path.insert(0, plugin_dir_str)
+            logger.debug(f"Added {plugin_dir_str} to sys.path")
+
         with open(path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
@@ -65,9 +66,9 @@ class StarManager:
                 continue
             # dynamically register the component
             try:
-                logger.debug(f"Importing module: {module_path}")
+                logger.info(f"Importing module: {module_path}")
                 module_type = importlib.import_module(module_path)
-                logger.debug(f"Successfully loaded component module: {module_path}")
+                logger.info(f"Successfully loaded component module: {module_path}")
                 component_cls = getattr(module_type, class_name)
                 # Instantiate the component with context
                 ccls = component_cls(self.context)

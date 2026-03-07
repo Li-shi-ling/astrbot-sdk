@@ -5,7 +5,7 @@ from ..star_runner import StarRunner
 
 
 class ConversationManager(BaseConversationManager):
-    def __init__(self, runner: StarRunner):
+    def __init__(self, runner: StarRunner) -> None:
         """Initialize ConversationManager.
 
         Args:

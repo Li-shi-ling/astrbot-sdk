@@ -11,7 +11,7 @@ class Context(ABC):
     conversation_manager: BaseConversationManager
     persona_manager: Any
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._registered_managers: dict[str, Any] = {}
         self._registered_functions: dict[str, Callable] = {}
 

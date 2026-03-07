@@ -1,12 +1,46 @@
-# Python-generated files
+# macOS
+.DS_Store
+
+# Python bytecode and build artifacts
 __pycache__/
-*.py[oc]
+*.py[cod]
+*$py.class
 build/
 dist/
+site/
 wheels/
-*.egg-info
+pip-wheel-metadata/
+*.egg-info/
+.eggs/
 
 # Virtual environments
-.venv
+.venv/
+venv/
+env/
+ENV/
 
-.DS_Store
+# Python tool caches
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.pyre/
+.pytype/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+
+# Local AI / assistant tooling
+.codex/
+.gemini/
+.antigravity/
+.warp/
