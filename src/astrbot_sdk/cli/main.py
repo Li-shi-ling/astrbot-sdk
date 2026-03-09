@@ -1,8 +1,12 @@
 import asyncio
 import sys
+from pathlib import Path
+
 import click
 from loguru import logger
-from ..runtime.serve import run_websocket_server
+
+from ..runtime.serve import run_supervisor
+from ..runtime.supervisor import SharedPluginEnvironmentBootstrapper
 
 
 def setup_logger(verbose: bool = False):
@@ -38,12 +42,34 @@ def cli(ctx, verbose):
 
 
 @cli.command()
-@click.option("--port", default=8765, help="WebSocket server port", type=int)
+@click.option(
+    "--plugins-dir",
+    default="plugins",
+    type=click.Path(file_okay=False, dir_okay=True, path_type=str),
+    help="Directory containing plugin folders",
+)
+@click.option(
+    "--plugin-env-initialized",
+    is_flag=True,
+    hidden=True,
+    default=False,
+    help="Internal-only: indicates astr run is already executing inside plugins/.venv.",
+)
 @click.pass_context
-def run(ctx, port: int):
-    """Start the WebSocket server"""
-    logger.info(f"Starting WebSocket server on port {port}...")
-    asyncio.run(run_websocket_server(port=port))
+def run(ctx, plugins_dir: str, plugin_env_initialized: bool) -> None:
+    """Start the shared plugin manager over stdio."""
+    plugins_path = Path(plugins_dir).resolve()
+    logger.info(f"Starting plugin manager with plugins dir: {plugins_path}")
+
+    bootstrapper = SharedPluginEnvironmentBootstrapper(
+        repo_root=Path(__file__).resolve().parents[3],
+    )
+    resolution = bootstrapper.prepare(
+        plugins_path,
+        plugin_env_initialized=plugin_env_initialized,
+        verbose=ctx.obj.get("verbose", False),
+    )
+    asyncio.run(run_supervisor(plugins_dir=plugins_path, resolution=resolution))
 
 
 if __name__ == "__main__":

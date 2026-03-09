@@ -44,3 +44,5 @@ htmlcov/
 .gemini/
 .antigravity/
 .warp/
+.uv-cache/
+tutorial.md

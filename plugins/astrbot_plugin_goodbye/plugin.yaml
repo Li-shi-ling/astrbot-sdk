@@ -1,0 +1,12 @@
+_schema_version: 2
+name: astrbot_plugin_goodbye
+display_name: Goodbye Plugin
+desc: A second plugin used to validate multi-plugin supervisor routing
+author: united_pooh
+version: 0.1.0
+dependency_priority: 0
+components:
+  - class: commands.goodbye:GoodbyeCommand
+    type: command
+    name: goodbye
+    description: Send farewell messages

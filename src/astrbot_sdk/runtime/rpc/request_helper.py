@@ -1,11 +1,14 @@
 import asyncio
+from dataclasses import dataclass
 from typing import Any
+
 from loguru import logger
+
 from .jsonrpc import (
+    JSONRPCErrorResponse,
     JSONRPCMessage,
     JSONRPCRequest,
     JSONRPCSuccessResponse,
-    JSONRPCErrorResponse,
 )
 from .transport import JSONRPCTransport
 from ..types import (
@@ -13,6 +16,12 @@ from ..types import (
     HandlerStreamUpdateNotification,
     HandlerStreamEndNotification,
 )
+
+
+@dataclass(slots=True)
+class StreamingRequestState:
+    queue: asyncio.Queue[Any]
+    mode: str = "data"
 
 
 class RPCRequestHelper:
@@ -26,7 +35,7 @@ class RPCRequestHelper:
     def __init__(self):
         self._request_id_counter = 0
         self.pending_requests: dict[
-            str, asyncio.Future[JSONRPCMessage] | asyncio.Queue[Any]
+            str, asyncio.Future[JSONRPCMessage] | StreamingRequestState
         ] = {}
 
     def _generate_request_id(self) -> str:
@@ -79,7 +88,22 @@ class RPCRequestHelper:
             raise ValueError("Streaming RPC calls require a request ID")
 
         queue: asyncio.Queue[Any] = asyncio.Queue()
-        self.pending_requests[message.id] = queue
+        self.pending_requests[message.id] = StreamingRequestState(queue=queue)
+
+        await transport_impl.send_message(message)
+        return queue
+
+    async def call_rpc_streaming_notifications(
+        self, transport_impl: JSONRPCTransport, message: JSONRPCMessage
+    ) -> asyncio.Queue[Any]:
+        if message.id is None:
+            raise ValueError("Streaming RPC calls require a request ID")
+
+        queue: asyncio.Queue[Any] = asyncio.Queue()
+        self.pending_requests[message.id] = StreamingRequestState(
+            queue=queue,
+            mode="notifications",
+        )
 
         await transport_impl.send_message(message)
         return queue
@@ -113,17 +137,30 @@ class RPCRequestHelper:
                             f"RPC Error {message.error.code}: {message.error.message}"
                         )
                     )
-        elif isinstance(pending, asyncio.Queue):
-            # Streaming mode - final response received
+        elif isinstance(pending, StreamingRequestState):
+            self.pending_requests.pop(message.id, None)
             if isinstance(message, JSONRPCSuccessResponse):
                 logger.debug(f"Streaming request {message.id} completed successfully")
+                asyncio.create_task(
+                    pending.queue.put(
+                        {
+                            "_stream_complete": True,
+                            "result": message.result,
+                        }
+                    )
+                )
             else:
                 logger.error(
                     f"Streaming request {message.id} failed: {message.error.message}"
                 )
-                # Put error marker in queue
                 asyncio.create_task(
-                    pending.put({"_error": True, "message": message.error.message})
+                    pending.queue.put(
+                        {
+                            "_error": True,
+                            "message": message.error.message,
+                            "data": message.error.data,
+                        }
+                    )
                 )
 
     async def handle_stream_notification(self, notification: JSONRPCRequest) -> None:
@@ -159,7 +196,7 @@ class RPCRequestHelper:
             return
 
         pending = self.pending_requests.get(request_id)
-        if not isinstance(pending, asyncio.Queue):
+        if not isinstance(pending, StreamingRequestState):
             logger.warning(f"Request {request_id} is not a streaming request")
             return
 
@@ -173,8 +210,14 @@ class RPCRequestHelper:
                 )
             except Exception as e:
                 logger.error(f"Invalid handler_stream_start notification: {e}")
-            # Optionally put a start marker in the queue if needed
-            # await pending.put({"_stream_start": True})
+            if pending.mode == "notifications":
+                await pending.queue.put(
+                    {
+                        "phase": "start",
+                        "handler_full_name": typed_notification.params.handler_full_name,
+                        "plugin_name": typed_notification.params.plugin_name,
+                    }
+                )
 
         elif notification.method == "handler_stream_update":
             try:
@@ -184,8 +227,17 @@ class RPCRequestHelper:
                 # Put the streamed data into the queue
                 data = typed_notification.params.data
                 logger.debug(f"Stream update for request {request_id}: {data}")
-                if data is not None:
-                    await pending.put(data)
+                if pending.mode == "notifications":
+                    await pending.queue.put(
+                        {
+                            "phase": "update",
+                            "handler_full_name": typed_notification.params.handler_full_name,
+                            "plugin_name": typed_notification.params.plugin_name,
+                            "data": data,
+                        }
+                    )
+                elif data is not None:
+                    await pending.queue.put(data)
             except Exception as e:
                 logger.error(f"Invalid handler_stream_update notification: {e}")
 
@@ -197,10 +249,17 @@ class RPCRequestHelper:
                 logger.debug(
                     f"Stream ended for handler {typed_notification.params.handler_full_name}"
                 )
-                # Put a sentinel value to indicate stream end
-                await pending.put({"_stream_end": True})
-                # Clean up the pending request after a short delay
-                asyncio.create_task(self._cleanup_stream_request(request_id))
+                if pending.mode == "notifications":
+                    await pending.queue.put(
+                        {
+                            "phase": "end",
+                            "handler_full_name": typed_notification.params.handler_full_name,
+                            "plugin_name": typed_notification.params.plugin_name,
+                        }
+                    )
+                else:
+                    await pending.queue.put({"_stream_end": True})
+                    asyncio.create_task(self._cleanup_stream_request(request_id))
             except Exception as e:
                 logger.error(f"Invalid handler_stream_end notification: {e}")
 

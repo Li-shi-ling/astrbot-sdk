@@ -1,0 +1,15 @@
+{
+  "accepted_plugins": [
+    "astrbot_plugin_goodbye",
+    "astrbot_plugin_helloworld"
+  ],
+  "fingerprint": "826da6ac640045e7cc841abb84dd659a3dc26860d5c9e4b9b4b0a6f2a501600b",
+  "loaded_plugins": [
+    "astrbot_plugin_goodbye",
+    "astrbot_plugin_helloworld"
+  ],
+  "python_version": "3.13",
+  "sdk_fingerprint": "dc2f95b6d5d8f098d0ac769ecf911ee1feb46c82dc250fd52fd1e5bb7a377b3d",
+  "selected_requirements": [],
+  "skipped_plugins": {}
+}

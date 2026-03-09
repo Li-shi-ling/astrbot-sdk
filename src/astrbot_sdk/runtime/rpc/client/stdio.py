@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import subprocess
 from typing import IO, Any
 
@@ -23,6 +24,7 @@ class StdioClient(JSONRPCClient):
         self,
         command: list[str],
         cwd: str | None = None,
+        env: dict[str, str] | None = None,
     ) -> None:
         """Initialize the STDIO client.
 
@@ -33,6 +35,7 @@ class StdioClient(JSONRPCClient):
         super().__init__()
         self._command = command
         self._cwd = cwd
+        self._env = env
         self._process: subprocess.Popen | None = None
         self._stdin: IO[Any] | None = None
         self._stdout: IO[Any] | None = None
@@ -64,6 +67,7 @@ class StdioClient(JSONRPCClient):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd=self._cwd,
+                env=self._env or os.environ.copy(),
                 text=True,
                 bufsize=1,  # Line buffered
             )
@@ -116,18 +120,39 @@ class StdioClient(JSONRPCClient):
 
         # Terminate subprocess if running
         if self._process:
+            if self._stdout and not self._stdout.closed:
+                try:
+                    self._stdout.close()
+                except Exception as e:
+                    logger.debug(f"Failed to close subprocess stdin cleanly: {e}")
+
             logger.info("Terminating subprocess...")
-            self._process.terminate()
             try:
-                self._process.wait(timeout=5.0)
+                await asyncio.to_thread(self._process.wait, 5.0)
                 logger.info("Subprocess terminated gracefully")
             except subprocess.TimeoutExpired:
-                logger.warning("Subprocess did not terminate, killing...")
-                self._process.kill()
-                self._process.wait()
-                logger.info("Subprocess killed")
+                logger.warning(
+                    "Subprocess did not terminate after stdin close, terminating..."
+                )
+                self._process.terminate()
+                try:
+                    await asyncio.to_thread(self._process.wait, 5.0)
+                    logger.info("Subprocess terminated after SIGTERM")
+                except subprocess.TimeoutExpired:
+                    logger.warning("Subprocess did not terminate, killing...")
+                    self._process.kill()
+                    await asyncio.to_thread(self._process.wait)
+                    logger.info("Subprocess killed")
+
+            if self._stdin and not self._stdin.closed:
+                try:
+                    self._stdin.close()
+                except Exception as e:
+                    logger.debug(f"Failed to close subprocess stdout cleanly: {e}")
 
             self._process = None
+            self._stdin = None
+            self._stdout = None
 
         logger.info("StdioClient stopped")
 

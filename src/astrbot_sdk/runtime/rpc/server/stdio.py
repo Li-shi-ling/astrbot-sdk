@@ -67,6 +67,14 @@ class StdioServer(JSONRPCServer):
 
         logger.info("StdioServer stopped")
 
+    async def wait_closed(self) -> None:
+        """Wait until stdin reaches EOF or the read task exits."""
+        if self._read_task:
+            try:
+                await self._read_task
+            except asyncio.CancelledError:
+                pass
+
     async def send_message(self, message: JSONRPCMessage) -> None:
         """Send a JSON-RPC message to stdout.
 
@@ -120,6 +128,7 @@ class StdioServer(JSONRPCServer):
         except Exception as e:
             logger.error(f"Error in read loop: {e}")
         finally:
+            self._running = False
             logger.debug("Stopped reading from stdin")
 
     def _parse_message(self, line: str) -> JSONRPCMessage:

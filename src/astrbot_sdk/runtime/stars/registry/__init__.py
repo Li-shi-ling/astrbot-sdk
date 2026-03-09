@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import enum
 from collections.abc import Awaitable, Callable, AsyncGenerator
 from dataclasses import dataclass, field
@@ -61,6 +62,12 @@ class StarHandlerMetadata:
 
     extras_configs: dict = field(default_factory=dict)
     """插件注册的一些其他的信息, 如 priority 等"""
+
+    filter_specs: list[dict[str, Any]] = field(default_factory=list)
+    """可序列化的过滤器描述，用于跨进程粗筛。"""
+
+    requires_worker_check: bool = False
+    """是否包含无法序列化、必须在 worker 内最终判定的过滤器。"""
 
     def __lt__(self, other: StarHandlerMetadata):
         """定义小于运算符以支持优先队列"""

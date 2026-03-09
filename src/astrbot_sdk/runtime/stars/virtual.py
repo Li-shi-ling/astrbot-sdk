@@ -96,6 +96,16 @@ class VirtualStar(ABC):
         ...
 
     @abstractmethod
+    async def dispatch_event(
+        self,
+        event: AstrMessageEvent,
+        *args,
+        **kwargs,
+    ) -> T.AsyncGenerator[T.Any, None]:
+        """Dispatch an event and let the remote runtime choose matching handlers."""
+        ...
+
+    @abstractmethod
     async def call_handler(
         self,
         handler: StarHandlerMetadata,
