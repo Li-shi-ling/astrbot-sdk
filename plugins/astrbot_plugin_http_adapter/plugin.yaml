@@ -1,0 +1,12 @@
+_schema_version: 2
+name: astrbot_plugin_http_adapter
+display_name: Http Adapter Plugin
+desc: A simple http adapter plugin example
+author: your_name
+version: 0.1.0
+dependency_priority: 0
+components:
+  - class: commands.http_adapter:HttpAdapterCommand
+    type: command
+    name: http_adapter
+    description: Handle the http_adapter command

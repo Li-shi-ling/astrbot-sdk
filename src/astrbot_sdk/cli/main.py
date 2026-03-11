@@ -5,6 +5,7 @@ from pathlib import Path
 import click
 from loguru import logger
 
+from .scaffold import create_plugin_scaffold, resolve_plugin_names
 from ..runtime.serve import run_supervisor
 from ..runtime.supervisor import SharedPluginEnvironmentBootstrapper
 
@@ -39,6 +40,62 @@ def cli(ctx, verbose):
     ctx.ensure_object(dict)
     ctx.obj["verbose"] = verbose
     setup_logger(verbose)
+
+
+@cli.command(
+    help=(
+        "Create a new plugin scaffold.\n\n"
+        "NAME can be either a short name like `weather` or a full plugin name like "
+        "`astrbot_plugin_weather`. The scaffold directory will always be created as "
+        "`astrbot_plugin_<name>`. If NAME is omitted, astr will prompt for plugin "
+        "metadata interactively."
+    )
+)
+@click.argument("plugin_name", type=str, metavar="NAME", required=False)
+@click.option(
+    "--plugins-dir",
+    default="plugins",
+    type=click.Path(file_okay=False, dir_okay=True, path_type=str),
+    help="Directory where the plugin scaffold will be created",
+)
+@click.option(
+    "--force",
+    is_flag=True,
+    default=False,
+    help="Overwrite scaffold files if the plugin directory already exists",
+)
+def create(plugin_name: str | None, plugins_dir: str, force: bool) -> None:
+    author = None
+    desc = None
+
+    if plugin_name is None:
+        plugin_name = _prompt_for_plugin_name()
+        author = click.prompt("author", default="", show_default=False).strip() or None
+        desc = click.prompt("desc", default="", show_default=False).strip() or None
+
+    plugin_dir = create_plugin_scaffold(
+        plugin_name,
+        plugins_dir,
+        author=author,
+        desc=desc,
+        force=force,
+    )
+    short_name = plugin_dir.name.removeprefix("astrbot_plugin_")
+    commands_dir = plugin_dir / "commands"
+    click.echo(f"Created plugin scaffold: {plugin_dir}")
+    click.echo(f"Next: edit {plugin_dir / 'plugin.yaml'}")
+    click.echo(f"Next: edit {commands_dir / f'{short_name}.py'}")
+
+
+def _prompt_for_plugin_name() -> str:
+    while True:
+        plugin_name = click.prompt("plugin_name", type=str).strip()
+        try:
+            resolve_plugin_names(plugin_name)
+        except click.BadParameter as exc:
+            click.echo(f"Error: {exc.message}", err=True)
+            continue
+        return plugin_name
 
 
 @cli.command()

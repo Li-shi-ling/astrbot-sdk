@@ -50,7 +50,6 @@ class StarManager:
         root_dir: Path,
     ) -> tuple[StarMetadata | None, str | None]:
         manifest_path = root_dir / "plugin.yaml"
-        logger.info(f"Loading plugin from: {manifest_path}")
         if not manifest_path.exists():
             message = f"No plugin.yaml found at {manifest_path}"
             logger.warning(message)

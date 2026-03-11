@@ -608,7 +608,7 @@ class SharedPluginEnvironmentBootstrapper:
         cwd: Path,
         command_name: str,
     ) -> None:
-        logger.info(f"{command_name}: {' '.join(command)}")
+        logger.info(f"{command_name}")
         process = subprocess.run(
             command,
             cwd=str(cwd),
@@ -655,7 +655,7 @@ class SharedPluginEnvironmentBootstrapper:
             ]
         )
         logger.info(
-            f"Re-executing astr run inside shared plugin environment: {' '.join(command)}"
+            "Re-executing astr run inside shared plugin environment"
         )
         os.execve(str(shared_python), command, os.environ.copy())
 
